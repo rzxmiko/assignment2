@@ -35,6 +35,10 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("DELETE /data/{key}", s.handleDelete)
 	mux.HandleFunc("POST /data", s.handleCreate)
 	mux.HandleFunc("GET /stats", s.handleStats)
+	mux.HandleFunc("/data", s.handleMethodNotAllowed)
+	mux.HandleFunc("/data/{key}", s.handleMethodNotAllowed)
+	mux.HandleFunc("/stats", s.handleMethodNotAllowed)
+	mux.HandleFunc("/", s.handleNotFound)
 	return s.countRequests(mux)
 }
 
@@ -93,4 +97,11 @@ func (s *Server) countRequests(next http.Handler) http.Handler {
 		s.requests.Add(1)
 		next.ServeHTTP(w, r)
 	})
+}
+
+func (s *Server) handleNotFound(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusNotFound, model.ErrorResponse{Error: "path not found"})
+}
+func (s *Server) handleMethodNotAllowed(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusMethodNotAllowed, model.ErrorResponse{Error: "method not allowed"})
 }
