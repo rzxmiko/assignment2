@@ -83,13 +83,15 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, pair)
 }
 
-func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
-	stats := model.Stats{
+func (s *Server) Stats() model.Stats {
+	return model.Stats{
 		Requests:      s.requests.Load(),
 		Keys:          len(s.store.Snapshot()),
 		UptimeSeconds: int64(time.Since(s.startedAt).Seconds()),
 	}
-	writeJSON(w, http.StatusOK, stats)
+}
+func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.Stats())
 }
 
 func (s *Server) countRequests(next http.Handler) http.Handler {
