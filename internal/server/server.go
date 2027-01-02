@@ -3,18 +3,23 @@ package server
 import (
 	"encoding/json"
 	"net/http"
+	"sync/atomic"
+	"time"
 
 	"github.com/rzxmiko/assignment2/internal/model"
 	"github.com/rzxmiko/assignment2/internal/store"
 )
 
 type Server struct {
-	store *store.Store[string, string]
+	store     *store.Store[string, string]
+	requests  atomic.Int64
+	startedAt time.Time
 }
 
 func New(st *store.Store[string, string]) *Server {
 	return &Server{
-		store: st,
+		store:     st,
+		startedAt: time.Now(),
 	}
 }
 
@@ -29,6 +34,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /data/{key}", s.handleGetOne)
 	mux.HandleFunc("DELETE /data/{key}", s.handleDelete)
 	mux.HandleFunc("POST /data", s.handleCreate)
+	mux.HandleFunc("GET /stats", s.handleStats)
 	return mux
 }
 
@@ -71,4 +77,12 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	s.store.Set(pair.Key, pair.Value)
 	writeJSON(w, http.StatusCreated, pair)
+}
+func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
+	stats := model.Stats{
+		Requests:      s.requests.Load(),
+		Keys:          len(s.store.Snapshot()),
+		UptimeSeconds: int64(time.Since(s.startedAt).Seconds()),
+	}
+	writeJSON(w, http.StatusOK, stats)
 }
