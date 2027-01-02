@@ -28,6 +28,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /data", s.handleGetAll)
 	mux.HandleFunc("GET /data/{key}", s.handleGetOne)
 	mux.HandleFunc("DELETE /data/{key}", s.handleDelete)
+	mux.HandleFunc("POST /data", s.handleCreate)
 	return mux
 }
 
@@ -55,4 +56,19 @@ func (s *Server) handleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": key})
+}
+
+func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
+	var pair model.Pair
+	err := json.NewDecoder(r.Body).Decode(&pair)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, model.ErrorResponse{Error: "invalid JSON"})
+		return
+	}
+	if pair.Key == "" || pair.Value == "" {
+		writeJSON(w, http.StatusBadRequest, model.ErrorResponse{Error: "key and value are required"})
+		return
+	}
+	s.store.Set(pair.Key, pair.Value)
+	writeJSON(w, http.StatusCreated, pair)
 }
