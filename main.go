@@ -9,7 +9,6 @@ import (
 
 func main() {
 	st := store.NewStore[string, string]()
-	st.Set("k1", "v1")
 	srv := server.New(st)
 	http.ListenAndServe(":8080", srv.Routes())
 }

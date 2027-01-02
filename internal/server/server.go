@@ -35,7 +35,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("DELETE /data/{key}", s.handleDelete)
 	mux.HandleFunc("POST /data", s.handleCreate)
 	mux.HandleFunc("GET /stats", s.handleStats)
-	return mux
+	return s.countRequests(mux)
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
@@ -78,6 +78,7 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 	s.store.Set(pair.Key, pair.Value)
 	writeJSON(w, http.StatusCreated, pair)
 }
+
 func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 	stats := model.Stats{
 		Requests:      s.requests.Load(),
@@ -85,4 +86,11 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 		UptimeSeconds: int64(time.Since(s.startedAt).Seconds()),
 	}
 	writeJSON(w, http.StatusOK, stats)
+}
+
+func (s *Server) countRequests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.requests.Add(1)
+		next.ServeHTTP(w, r)
+	})
 }
